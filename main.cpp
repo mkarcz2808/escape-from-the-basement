@@ -1,6 +1,8 @@
 #include "Pocisk.h"
 #include "Sciana.h"
 #include "Postac.h"
+#include "Przeciwnik.h"
+#include <string>
 
 int main()
 {
@@ -8,7 +10,7 @@ int main()
     const float wysokoscOkna = 700.f;
     const float gruboscSciany = 50.f;
 
-    sf::RenderWindow window(sf::VideoMode({(unsigned)szerokoscOkna, (unsigned)wysokoscOkna}), "Escape from the Basement - Etap 1");
+    sf::RenderWindow window(sf::VideoMode({(unsigned)szerokoscOkna, (unsigned)wysokoscOkna}), "Escape from the Basement - Etap 2");
     window.setFramerateLimit(60);
 
     sf::RectangleShape podloga(sf::Vector2f(szerokoscOkna - 2.f * gruboscSciany, wysokoscOkna - 2.f * gruboscSciany));
@@ -26,6 +28,13 @@ int main()
     
     // wektor na wszystkie aktualnie lecace pociski
     std::vector<Pocisk> pociski;
+
+
+    // wektor przeciwnikow w pokoju
+    std::vector<Przeciwnik> przeciwnicy;
+    przeciwnicy.push_back(Przeciwnik(220.f, 180.f, 130.f, 3));
+    przeciwnicy.push_back(Przeciwnik(780.f, 180.f, 130.f, 3));
+    przeciwnicy.push_back(Przeciwnik(500.f, 150.f, 160.f, 2));
     
     // zegar do mierzenia czasu trwania pojedynczej klatki (dt)
     sf::Clock zegar;
@@ -51,12 +60,34 @@ int main()
         {
             pociski[i].aktualizuj(dt);
 
-            if (pociski[i].czyTrafiaWSciane(sciany))
-                pociski.erase(pociski.begin() + i); // usuwamy pocisk po trafieniu
+            bool trafilSciane = pociski[i].czyTrafiaWSciane(sciany);
+            bool trafilWroga = false;
+
+            if (!trafilSciane)
+                trafilWroga = pociski[i].czyTrafiaWPrzeciwnika(przeciwnicy);
+            if (trafilSciane || trafilWroga)
+                pociski.erase(pociski.begin() + i);
             else
                 i++; // przechodzimy do kolejnego pocisku
         }
 
+        // aktualizacja przeciwnikow, obrazenia dla gracza i usuwanie pokonanych wrogow
+        for (int i = 0; i < przeciwnicy.size(); )
+        {
+            przeciwnicy[i].aktualizuj(dt, gracz.pobierzPozycje(), sciany);
+            przeciwnicy[i].czyTrafiaWGracza(gracz);
+
+            if (!przeciwnicy[i].czyZyje())
+                przeciwnicy.erase(przeciwnicy.begin() + i);
+            else 
+                i++;
+        }
+
+        // tymczasowe zakonczenie gry
+        if (!gracz.czyZyje())
+            window.close();
+
+        window.setTitle("Escape from the Basement - Etap 2 | HP: " + std::to_string(gracz.pobierzZycie())); // wyswietlanie HP gracza
         window.clear(sf::Color(20, 20, 30));
         window.draw(podloga);
         for (int i = 0; i < sciany.size(); i++)
@@ -66,6 +97,10 @@ int main()
         for (int i = 0; i < pociski.size(); i++)
         {
             pociski[i].rysuj(window);
+        }
+        for (int i = 0; i < przeciwnicy.size(); i++)
+        {
+            przeciwnicy[i].rysuj(window);
         }
         gracz.rysuj(window);
         window.display();

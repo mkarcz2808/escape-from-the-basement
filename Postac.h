@@ -13,8 +13,18 @@ private:
     float odstepStrzalu; // minimalny czas pomiedzy kolejnymi strzalami
     float licznikStrzalu; // licznik odliczajacy czas do mozliwosci kolejnego strzalu
 
+    int zycie; // aktualne punkty zycia gracza
+    float czasNietykalnosci; // ile sekund trwa ochrona po trafieniu
+    float licznikNietykalnosci; // odlicza pozostaly czas nietykalnosci
+
 public:
     Postac(float x, float y);
     void aktualizuj(float dt, const std::vector<Sciana>& sciany, std::vector<Pocisk>& pociski);
     void rysuj(sf::RenderTarget& target) const; 
+
+    void otrzymajObrazenia(int obrazenia);
+    sf::Vector2f pobierzPozycje() const;
+    sf::FloatRect pobierzGranice() const;
+    int pobierzZycie() const;
+    bool czyZyje();
 };
