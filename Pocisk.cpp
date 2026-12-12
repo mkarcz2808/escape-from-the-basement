@@ -1,8 +1,9 @@
 #include "Pocisk.h"
 
-Pocisk::Pocisk(sf::Vector2f pozycjaStartowa, sf::Vector2f predkoscPocisku)
+Pocisk::Pocisk(sf::Vector2f pozycjaStartowa, sf::Vector2f predkoscPocisku, int obrazeniaPocisku)
 {
 predkosc = predkoscPocisku;
+obrazenia = obrazeniaPocisku;
 ksztalt.setRadius(7.f);
 ksztalt.setOrigin(7.f, 7.f);
 ksztalt.setPosition(pozycjaStartowa);
@@ -33,4 +34,18 @@ void Pocisk::rysuj(sf::RenderTarget& target)
 sf::FloatRect Pocisk::pobierzGranice() const
 {
     return ksztalt.getGlobalBounds();
+}
+
+bool Pocisk::czyTrafiaWPrzeciwnika(std::vector<Przeciwnik>& przeciwnicy)
+{
+    // sprawdzamy po kolei kazdego przeciwnika
+    for (int i = 0; i < przeciwnicy.size(); i++)
+    {
+        if (ksztalt.getGlobalBounds().intersects(przeciwnicy[i].pobierzGranice()))
+        {
+            przeciwnicy[i].otrzymajObrazenia(obrazenia); // zadajemy obrazenia trafionemu wrogowi
+            return true; // pocisk trafil, wiec trzeba go usunac w main
+        }
+    }
+    return false;
 }

@@ -6,6 +6,11 @@ Postac::Postac(float x, float y)
     szybkoscPocisku = 520.f;
     odstepStrzalu = 0.25f;
     licznikStrzalu = 0.f;
+
+    zycie = 6; // punkty zycia gracza na starcie
+    czasNietykalnosci = 1.0f; // 1 sekunda ochrony po otrzymaniu ciosu
+    licznikNietykalnosci = 0.f; // na starcie gracz moze otrzymac obrazenia
+
     ksztalt.setSize(sf::Vector2f(36.f, 36.f));
     ksztalt.setOrigin(18.f, 18.f);
     ksztalt.setPosition(x, y);
@@ -15,6 +20,16 @@ Postac::Postac(float x, float y)
 void Postac::aktualizuj(float dt, const std::vector<Sciana>& sciany, std::vector<Pocisk>& pociski) 
 {
     licznikStrzalu -= dt; // odliczamy czas do kolejnego strzalu
+
+    if (licznikNietykalnosci > 0.f)
+    {
+        licznikNietykalnosci -= dt;
+        ksztalt.setFillColor(sf::Color(255, 90, 90)); // czerwony sygnal otrzymania obrazen
+    }
+    else
+    {
+        ksztalt.setFillColor(sf::Color(235, 180, 150)); // normalny kolor gracza
+    }
 
     sf::Vector2f ruch(0.f, 0.f);
     if (sf::Keyboard::isKeyPressed(sf::Keyboard::W)) ruch.y -= 1.f;
@@ -53,4 +68,34 @@ void Postac::aktualizuj(float dt, const std::vector<Sciana>& sciany, std::vector
 void Postac::rysuj(sf::RenderTarget& target) const 
 {
     target.draw(ksztalt);
+}
+
+void Postac::otrzymajObrazenia(int obrazenia)
+{
+    if (licznikNietykalnosci <= 0.f)
+    {
+        zycie -= obrazenia;
+        if (zycie < 0) zycie = 0;
+        licznikNietykalnosci = czasNietykalnosci;
+    }
+}
+
+sf::Vector2f Postac::pobierzPozycje() const
+{
+    return ksztalt.getPosition();
+}
+
+sf::FloatRect Postac::pobierzGranice() const
+{
+    return ksztalt.getGlobalBounds();
+}
+
+int Postac::pobierzZycie() const
+{
+    return zycie;
+}
+
+bool Postac::czyZyje()
+{
+    return zycie > 0;
 }
