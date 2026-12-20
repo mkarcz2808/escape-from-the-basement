@@ -1,4 +1,5 @@
 #include "Game.h"
+#include "StanGry.h"
 #include <cstdlib>
 #include <cmath>
 
@@ -172,4 +173,29 @@ int Game::pobierzWynik() const
 int Game::pobierzZycieGracza() const
 {
     return m_gracz->pobierzZycie();
+}
+
+bool Game::zapiszGre(const std::string& nazwaPliku) const
+{
+    if (m_gracz == nullptr)
+        return false;
+
+    StanGry stan;
+    stan.capture(*m_gracz, m_przeciwnicy, m_wynik, m_odstepSpawnu, m_licznikSpawnu);
+    return stan.saveToFile(nazwaPliku);
+}
+
+bool Game::wczytajGre(const std::string& nazwaPliku)
+{
+    StanGry stan;
+    if (!stan.loadFromFile(nazwaPliku))
+        return false;
+
+    if (m_gracz == nullptr)
+        m_gracz = new Postac(m_szerokoscOkna / 2.f, m_wysokoscOkna / 2.f);
+
+    stan.apply(*m_gracz, m_przeciwnicy, m_wynik, m_odstepSpawnu, m_licznikSpawnu);
+    m_pociski.clear();
+    m_koniecGry = false;
+    return true;
 }

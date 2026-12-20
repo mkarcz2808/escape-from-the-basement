@@ -75,12 +75,24 @@ int main()
                             game.reset();
                             currentState = GameState::Playing;
                         }
-                        else if (menu.getSelectedItem() == 1)
+                         else if (menu.getSelectedItem() == 1)
+                        {
+                            if (game.wczytajGre("zapis.txt"))
+                            {
+                                std::cout << "Gra wczytana!\n";
+                                currentState = GameState::Playing;
+                            }
+                            else
+                            {
+                                std::cout << "Blad: brak pliku zapis.txt lub nieprawidlowy format.\n";
+                            }
+                        }
+                        else if (menu.getSelectedItem() == 2)
                         {
                             currentState = GameState::Scores;
                             window.setTitle("Escape from the Basement - Ostatnie wyniki");
                         }
-                        else if (menu.getSelectedItem() == 2)
+                        else if (menu.getSelectedItem() == 3)
                         {
                             currentState = GameState::Exiting;
                         }
@@ -92,6 +104,13 @@ int main()
                     {
                         currentState = GameState::Menu;
                         window.setTitle("Escape from the Basement - Menu");
+                    }
+                    else if (event.key.code == sf::Keyboard::F5)
+                    {
+                        if (game.zapiszGre("zapis.txt"))
+                            std::cout << "Gra zapisana!\n";
+                        else
+                            std::cout << "Blad: nie udalo sie zapisac gry.\n";
                     }
                     break;
 
