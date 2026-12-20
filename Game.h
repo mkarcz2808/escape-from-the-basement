@@ -1,6 +1,7 @@
 #pragma once
 #include <SFML/Graphics.hpp>
 #include <vector>
+#include <string>
 #include "Sciana.h"
 #include "Pocisk.h"
 #include "Postac.h"
@@ -38,4 +39,7 @@ public:
     bool czyKoniecGry() const;
     int pobierzWynik() const;
     int pobierzZycieGracza() const;
+
+    bool zapiszGre(const std::string& nazwaPliku) const;
+    bool wczytajGre(const std::string& nazwaPliku);
 };

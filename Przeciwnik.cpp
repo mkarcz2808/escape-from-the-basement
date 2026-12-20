@@ -65,6 +65,21 @@ sf::FloatRect Przeciwnik::pobierzGranice() const
     return ksztalt.getGlobalBounds();
 }
 
+sf::Vector2f Przeciwnik::pobierzPozycje() const
+{
+    return ksztalt.getPosition();
+}
+
+int Przeciwnik::pobierzZycie() const
+{
+    return zycie;
+}
+
+float Przeciwnik::pobierzSzybkosc() const
+{
+    return szybkosc;
+}
+
 bool Przeciwnik::czyTrafiaWGracza(Postac& gracz)
 {
     // sprawdzamy czy hitbox przeciwnika nachodzi na hitbox gracza

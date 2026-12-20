@@ -27,4 +27,7 @@ public:
     sf::FloatRect pobierzGranice() const;
     int pobierzZycie() const;
     bool czyZyje();
+
+    void ustawPozycje(sf::Vector2f nowaPozycja);
+    void ustawZycie(int noweZycie);
 };

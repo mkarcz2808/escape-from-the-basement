@@ -99,3 +99,14 @@ bool Postac::czyZyje()
 {
     return zycie > 0;
 }
+
+void Postac::ustawPozycje(sf::Vector2f nowaPozycja)
+{
+    ksztalt.setPosition(nowaPozycja);
+}
+
+void Postac::ustawZycie(int noweZycie)
+{
+    zycie = noweZycie;
+    licznikNietykalnosci = 0.f;
+}

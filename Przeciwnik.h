@@ -21,7 +21,11 @@ public:
     void otrzymajObrazenia(int obrazenia);
     bool czyZyje();
     void rysuj(sf::RenderTarget& target);
+    
     sf::FloatRect pobierzGranice() const;
+    sf::Vector2f pobierzPozycje() const;
+    int pobierzZycie() const;
+    float pobierzSzybkosc() const;
     
     bool czyTrafiaWGracza(Postac& gracz);
 };
