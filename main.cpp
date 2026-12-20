@@ -1,68 +1,50 @@
-#include "Pocisk.h"
-#include "Sciana.h"
-#include "Postac.h"
-#include "Przeciwnik.h"
-#include <string>
+#include <SFML/Graphics.hpp>
 #include <cstdlib>
 #include <ctime>
+#include <iostream>
+#include <string>
+#include <vector>
+#include "Game.h"
+#include "Menu.h"
+
+enum class GameState
+{
+    Menu,
+    Playing,
+    Scores,
+    Exiting
+};
 
 int main()
 {
-    srand(std::time(NULL));
+    std::srand(std::time(NULL));
 
-    const float szerokoscOkna = 1000.f;
-    const float wysokoscOkna = 700.f;
-    const float gruboscSciany = 50.f;
-
-    sf::RenderWindow window(sf::VideoMode({(unsigned)szerokoscOkna, (unsigned)wysokoscOkna}), "Escape from the Basement - Etap 3");
+    sf::RenderWindow window(sf::VideoMode(1000, 700), "Escape from the Basement - Menu");
     window.setFramerateLimit(60);
 
-    sf::RectangleShape podloga(sf::Vector2f(szerokoscOkna - 2.f * gruboscSciany, wysokoscOkna - 2.f * gruboscSciany));
-    podloga.setPosition(gruboscSciany, gruboscSciany);
-    podloga.setFillColor(sf::Color(45, 42, 46));
+    Menu menu(static_cast<float>(window.getSize().x), static_cast<float>(window.getSize().y));
+    Game game;
+    GameState currentState = GameState::Menu;
 
-    // wektor przechowujacy 4 zewnetrzne sciany pokoju
-    std::vector<Sciana> sciany;
-    sciany.push_back(Sciana(0.f, 0.f, szerokoscOkna, gruboscSciany));
-    sciany.push_back(Sciana(0.f, wysokoscOkna - gruboscSciany, szerokoscOkna, gruboscSciany));
-    sciany.push_back(Sciana(0.f, 0.f, gruboscSciany, wysokoscOkna));
-    sciany.push_back(Sciana(szerokoscOkna - gruboscSciany, 0.f, gruboscSciany, wysokoscOkna));
-
-    Postac gracz(szerokoscOkna / 2.f, wysokoscOkna / 2.f);
+    std::vector<int> ostatnieWyniki;
+    sf::Font fontWynikow;
+    bool zaladowanoCzcionke = fontWynikow.loadFromFile("arial.ttf");
     
-    // wektor na wszystkie aktualnie lecace pociski
-    std::vector<Pocisk> pociski;
-
-
-    // wektor przeciwnikow w pokoju
-    std::vector<Przeciwnik> przeciwnicy;
-
-    // bezpieczne punkty spawnu przy krawedziach pokoju
-    std::vector<sf::Vector2f> punktySpawnu = 
+    sf::Text tekstWynikow;
+    if (zaladowanoCzcionke)
     {
-        {130.f, 130.f},
-        {szerokoscOkna - 130.f, 130.f},
-        {130.f, wysokoscOkna - 130.f},
-        {szerokoscOkna - 130.f, wysokoscOkna - 130.f},
-        {szerokoscOkna / 2.f, 120.f},
-        {szerokoscOkna / 2.f, wysokoscOkna - 120.f}
-    };
+        tekstWynikow.setFont(fontWynikow);
+        tekstWynikow.setCharacterSize(30);
+        tekstWynikow.setFillColor(sf::Color::White);
+        tekstWynikow.setPosition(300.f, 150.f);
+    }
 
-    // pierwsza fala na start gry
-    przeciwnicy.push_back(Przeciwnik(130.f, 130.f, 130.f, 3));
-    przeciwnicy.push_back(Przeciwnik(szerokoscOkna - 130.f, 130.f, 130.f, 3));
-
-    int wynik = 0;                 // liczba pokonanych przeciwnikow
-    float odstepSpawnu = 2.4f;     // co ile sekund pojawia sie nowy przeciwnik
-    float licznikSpawnu = odstepSpawnu;
-    const float minimalnaOdlegloscOdGracza = 180.f;
-    
     // zegar do mierzenia czasu trwania pojedynczej klatki (dt)
     sf::Clock zegar;
 
     while (window.isOpen()) 
     {
-        float dt = zegar.restart().asSeconds();
+        sf::Time dt = zegar.restart();
 
         sf:: Event event;
         while (window.pollEvent(event))
@@ -71,106 +53,121 @@ int main()
             {
                 window.close();
             }
-        }
+        
 
-        // aktualizacja logiki gracza (ruch + tworzenie pociskow)
-        gracz.aktualizuj(dt, sciany, pociski);
-
-        // spawner przeciwnikow co okreslony czas
-        licznikSpawnu -= dt;
-        if (licznikSpawnu <= 0.f)
-        {
-            int indeksSpawnu = std::rand() % punktySpawnu.size();
-            sf::Vector2f wybranyPunkt = punktySpawnu[indeksSpawnu];
-
-            // szukamy punktu wystarczajaco daleko od graczau
-            for (int i = 0; i < punktySpawnu.size(); i++)
+            if (event.type == sf::Event::KeyPressed)
             {
-                sf::Vector2f kandydat = punktySpawnu[(indeksSpawnu + i) % punktySpawnu.size()];
-                float dx = kandydat.x - gracz.pobierzPozycje().x;
-                float dy = kandydat.y - gracz.pobierzPozycje().y;
-                float dystans = std::sqrt(dx * dx + dy * dy);
-
-                wybranyPunkt = kandydat;
-                if (dystans >= minimalnaOdlegloscOdGracza)
+                switch (currentState)
                 {
+                case GameState::Menu:
+                    if (event.key.code == sf::Keyboard::Up)
+                    {
+                        menu.przesunG();
+                    }
+                    else if (event.key.code == sf::Keyboard::Down)
+                    {
+                        menu.przesunD();
+                    }
+                    else if (event.key.code == sf::Keyboard::Enter)
+                    {
+                        if (menu.getSelectedItem() == 0)
+                        {
+                            game.reset();
+                            currentState = GameState::Playing;
+                        }
+                        else if (menu.getSelectedItem() == 1)
+                        {
+                            currentState = GameState::Scores;
+                            window.setTitle("Escape from the Basement - Ostatnie wyniki");
+                        }
+                        else if (menu.getSelectedItem() == 2)
+                        {
+                            currentState = GameState::Exiting;
+                        }
+                    }
                     break;
+                    
+                case GameState::Playing:
+                    if (event.key.code == sf::Keyboard::Escape)
+                    {
+                        currentState = GameState::Menu;
+                        window.setTitle("Escape from the Basement - Menu");
+                    }
+                    break;
+
+                case GameState::Scores:
+                    if (event.key.code == sf::Keyboard::Escape || event.key.code == sf::Keyboard::Enter)
+                    {
+                        currentState = GameState::Menu;
+                        window.setTitle("Escape from the Basement - Menu");
+                    }
+                    break;
+
+                default:
+                    break;
+            
                 }
             }
-
-            
-            float szybkoscWroga = 130.f;
-            int zycieWroga = 3;
-
-            // co kilka pokonanych wrogow pojawia sie silniejszy/szybszy przeciwnik
-            bool mocniejszy = (wynik > 0 && wynik % 5 == 0);
-            if (mocniejszy)
-            {
-                szybkoscWroga = 165.f;
-                zycieWroga = 5;
-            }
-
-            przeciwnicy.push_back(Przeciwnik(wybranyPunkt.x, wybranyPunkt.y, szybkoscWroga, zycieWroga));
-
-            // Lekkie przyspieszenie spawnu wraz ze wzrostem wyniku (min. 0.9s)
-            odstepSpawnu = 2.4f - (wynik * 0.05f);
-            if (odstepSpawnu < 0.9f) odstepSpawnu = 0.9f;
-            licznikSpawnu = odstepSpawnu;
         }
 
-        // aktualizacja wszystkich pociskow i sprawdzanie kolizji ze scianami
-        for (int i = 0; i < pociski.size(); ) // nie ma tu i++ na koncu, bo po usunieciu elementu wektor sam przesuwa indeksy
+        if (currentState == GameState::Exiting)
         {
-            pociski[i].aktualizuj(dt);
-
-            bool trafilSciane = pociski[i].czyTrafiaWSciane(sciany);
-            bool trafilWroga = false;
-
-            if (!trafilSciane)
-                trafilWroga = pociski[i].czyTrafiaWPrzeciwnika(przeciwnicy);
-            if (trafilSciane || trafilWroga)
-                pociski.erase(pociski.begin() + i);
-            else
-                i++; // przechodzimy do kolejnego pocisku
-        }
-
-        // aktualizacja przeciwnikow, obrazenia dla gracza, usuwanie i zliczanie pokonanych wrogow
-        for (int i = 0; i < przeciwnicy.size(); )
-        {
-            przeciwnicy[i].aktualizuj(dt, gracz.pobierzPozycje(), sciany);
-            przeciwnicy[i].czyTrafiaWGracza(gracz);
-
-            if (!przeciwnicy[i].czyZyje())
-            {
-                wynik++;
-                przeciwnicy.erase(przeciwnicy.begin() + i);
-            }
-            else 
-                i++;
-        }
-
-        // tymczasowe zakonczenie gry
-        if (!gracz.czyZyje())
             window.close();
+            continue;
+        }
 
-        window.setTitle("Escape from the Basement - Etap 3 | HP: " + std::to_string(gracz.pobierzZycie()) + " | Wynik: " + std::to_string(wynik)); // wyswietlanie HP gracza i wyniku
+        // logika aktualizacji tylko w stanie Playing
+        if (currentState == GameState::Playing)
+        {
+            game.update(dt);
+            window.setTitle("Escape from the Basement | HP: " + std::to_string(game.pobierzZycieGracza()) + " | Wynik: " + std::to_string(game.pobierzWynik()));
+        
+            if (game.czyKoniecGry())
+            {
+                int wynikKoncowy = game.pobierzWynik();
+                std::cout << "Koniec gry! Wynik: " << wynikKoncowy << "\n";
+
+                ostatnieWyniki.insert(ostatnieWyniki.begin(), wynikKoncowy);
+                if (ostatnieWyniki.size() > 5)
+                    ostatnieWyniki.pop_back();
+
+                currentState = GameState::Scores;
+                window.setTitle("Escape from the Basement - Ostatnie wyniki");
+            }
+        }
+        
+        // renderowanie wybranego stanu
         window.clear(sf::Color(20, 20, 30));
-        window.draw(podloga);
-        for (int i = 0; i < sciany.size(); i++)
+
+        if (currentState == GameState::Menu)
         {
-            sciany[i].rysuj(window);
+            menu.draw(window);
         }
-        for (int i = 0; i < pociski.size(); i++)
+        else if (currentState == GameState::Playing)
         {
-            pociski[i].rysuj(window);
+            game.render(window);
         }
-        for (int i = 0; i < przeciwnicy.size(); i++)
+        else if (currentState == GameState::Scores && zaladowanoCzcionke)
         {
-            przeciwnicy[i].rysuj(window);
+            std::string tresc = "Ostatnie wyniki:\n\n";
+            if (ostatnieWyniki.empty())
+            {
+                tresc += "Brak zapisanych wynikow.\n";
+            }
+            else
+            {
+                for (int i = 0; i < (ostatnieWyniki.size()); i++)
+                {
+                    tresc += std::to_string(i + 1) + ". " + std::to_string(ostatnieWyniki[i]) + " pokonanych\n";
+                }
+            }
+            tresc += "\n[ESC / ENTER] - Powrot do menu";
+            tekstWynikow.setString(tresc);
+            window.draw(tekstWynikow);
         }
-        gracz.rysuj(window);
+
         window.display();
     }
-
+    
     return 0;
 }
